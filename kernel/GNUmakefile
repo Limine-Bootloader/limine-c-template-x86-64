@@ -56,6 +56,7 @@ ifneq ($(BUILD_GOALS),)
     endif
     override TCH_ARCH := x86_64
     override TCH_TARGET_MACRO := __x86_64__
+    override TCH_TARGET_FLAGS := -m64
     override TCH_CLANG_TARGET := x86_64-unknown-none-elf
     override TCH_SELECTORS := TOOLCHAIN TOOLCHAIN_PREFIX
     override TCH_CROSS_HINT := use TOOLCHAIN=llvm or a cross compiler for x86_64 with TOOLCHAIN_PREFIX
