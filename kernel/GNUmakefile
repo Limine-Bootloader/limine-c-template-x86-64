@@ -4,6 +4,11 @@
 # Delete the target of a failed recipe.
 .DELETE_ON_ERROR:
 
+# GNU make before 3.81 takes this for an undefined variable.
+ifeq ($(or yes),)
+    $(error GNU make 3.81 or later is required)
+endif
+
 # This is the name that our final executable will have.
 # Change as needed.
 override OUTPUT := kernel
@@ -58,6 +63,10 @@ ifneq ($(BUILD_GOALS),)
     override TCH_TARGET_MACRO := __x86_64__
     override TCH_TARGET_FLAGS := -m64
     override TCH_CLANG_TARGET := x86_64-unknown-none-elf
+    # The oldest versions that the build and its dependencies work with.
+    override TCH_MIN_GCC := 4.8
+    override TCH_MIN_CLANG := 6
+    override TCH_MIN_LLD := 4
     override TCH_SELECTORS := TOOLCHAIN TOOLCHAIN_PREFIX
     override TCH_CROSS_HINT := use TOOLCHAIN=llvm or a cross compiler for x86_64 with TOOLCHAIN_PREFIX
     include gmake-toolchain-helper/init.mk
@@ -82,6 +91,7 @@ override CFLAGS += \
     -fdata-sections \
     -m64 \
     -march=x86-64 \
+    -mno-80387 \
     -mno-mmx \
     -mno-sse \
     -mno-red-zone \
@@ -133,11 +143,6 @@ override CFLAGS += \
 override CFLAGS += \
     $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-fcf-protection=none)
 
-# GCC needs this flag for interrupt handlers and Clang below 3.9 has no
-# name for it, where only a long double could reach the x87.
-override CFLAGS += \
-    $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-mno-80387)
-
 # Some compilers link static PIEs even when asked for -static, so pass
 # them -no-pie when linking if they support it, and tell the linker as
 # well, as the compiler does not always pass this on.
@@ -145,6 +150,11 @@ override LDFLAGS += \
     $(call TCH_DRIVER_HAS_LINK_FLAG,-no-pie)
 override LDFLAGS += \
     $(call TCH_LINKER_HAS_FLAG,-no-pie)
+
+# Check that the linker links correctly, now that the flags are final.
+ifneq ($(BUILD_GOALS),)
+    include gmake-toolchain-helper/link.mk
+endif
 
 # Use "find" to glob all *.c, *.S, and *.asm files in the tree and obtain the
 # object and header dependency file names.
