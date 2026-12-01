@@ -54,7 +54,8 @@ LDFLAGS :=
 override BUILD_GOALS := $(filter-out clean distclean uninstall,$(or $(MAKECMDGOALS),all))
 
 # Ensure the dependencies have been obtained, and set up the toolchain
-# helper, which records the flags as given, before the internal ones.
+# helper, which records the flags as given, before the internal ones, and
+# makes Clang target the architecture.
 ifneq ($(BUILD_GOALS),)
     ifeq ($(wildcard .deps-obtained),)
         $(error Please run the ./get-deps script first)
@@ -130,8 +131,8 @@ override LDFLAGS += \
     -Wl,-T,linker-scripts/x86_64.lds \
     -Wl,-m,elf_x86_64
 
-# Check the toolchain with the internal flags, which also makes Clang target
-# the architecture and link with LLD unless LDFLAGS picks another linker.
+# Check the toolchain with the internal flags, which also makes Clang link
+# with LLD unless LDFLAGS picks another linker.
 ifneq ($(BUILD_GOALS),)
     include gmake-toolchain-helper/check.mk
 endif
@@ -174,13 +175,13 @@ all: bin/$(OUTPUT)
 
 # Each kind of file depends on records of the variables it is built with,
 # named after them, which the toolchain helper remakes when they change.
-override TCH_RECORDS := $(addprefix obj/,CC CFLAGS CPPFLAGS LDFLAGS NASMFLAGS)
+override TCH_RECORDS := $(addprefix obj/,CC CFLAGS CPPFLAGS LDFLAGS NASMFLAGS OBJ)
 ifneq ($(BUILD_GOALS),)
     include gmake-toolchain-helper/records.mk
 endif
 
 # Link rules for the final executable.
-bin/$(OUTPUT): GNUmakefile obj/CC obj/CFLAGS obj/LDFLAGS linker-scripts/x86_64.lds $(OBJ)
+bin/$(OUTPUT): GNUmakefile obj/CC obj/CFLAGS obj/LDFLAGS obj/OBJ linker-scripts/x86_64.lds $(OBJ)
 	mkdir -p "$(dir $@)"
 	$(CC) $(CFLAGS) $(LDFLAGS) $(OBJ) -o $@
 
