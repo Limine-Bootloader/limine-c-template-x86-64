@@ -54,8 +54,7 @@ LDFLAGS :=
 override BUILD_GOALS := $(filter-out clean distclean uninstall,$(or $(value MAKECMDGOALS),all))
 
 # Ensure the dependencies have been obtained, and set up the toolchain
-# helper, which records the flags as given, before the internal ones, and
-# makes Clang target the architecture.
+# helper, which makes Clang target the architecture.
 ifneq ($(BUILD_GOALS),)
     ifeq ($(wildcard .deps-obtained),)
         $(error Please run the ./get-deps script first)
@@ -68,7 +67,6 @@ ifneq ($(BUILD_GOALS),)
     override TCH_MIN_GCC := 4.8
     override TCH_MIN_CLANG := 6
     override TCH_MIN_LLD := 4
-    override TCH_SELECTORS := TOOLCHAIN TOOLCHAIN_PREFIX
     override TCH_CROSS_HINT := use TOOLCHAIN=llvm or a cross compiler for x86_64 with TOOLCHAIN_PREFIX
     include gmake-toolchain-helper/init.mk
 endif
