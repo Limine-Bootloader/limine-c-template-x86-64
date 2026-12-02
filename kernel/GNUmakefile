@@ -51,7 +51,7 @@ LDFLAGS :=
 
 # The goals other than cleaning and uninstalling, which need neither the
 # dependencies nor a toolchain.
-override BUILD_GOALS := $(filter-out clean distclean uninstall,$(or $(MAKECMDGOALS),all))
+override BUILD_GOALS := $(filter-out clean distclean uninstall,$(or $(value MAKECMDGOALS),all))
 
 # Ensure the dependencies have been obtained, and set up the toolchain
 # helper, which records the flags as given, before the internal ones, and
