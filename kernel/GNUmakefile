@@ -16,6 +16,9 @@ override OUTPUT := kernel
 # Install prefix; /usr/local is a good, standard default pick.
 PREFIX := /usr/local
 
+# User controllable staging directory to install under. We set none by default.
+DESTDIR :=
+
 # User controllable toolchain and toolchain prefix.
 TOOLCHAIN :=
 TOOLCHAIN_PREFIX :=
@@ -49,9 +52,13 @@ NASMFLAGS := -g
 # User controllable linker flags. We set none by default.
 LDFLAGS :=
 
+# The goals to make: those given, as make itself records them, or else the
+# default one.
+override GOALS := $(if $(filter default,$(origin MAKECMDGOALS)),$(MAKECMDGOALS),all)
+
 # The goals other than cleaning and uninstalling, which need neither the
 # dependencies nor a toolchain.
-override BUILD_GOALS := $(filter-out clean distclean uninstall,$(or $(value MAKECMDGOALS),all))
+override BUILD_GOALS := $(filter-out clean distclean uninstall,$(GOALS))
 
 # Ensure the dependencies have been obtained, and set up the toolchain
 # helper, which makes Clang target the architecture.
