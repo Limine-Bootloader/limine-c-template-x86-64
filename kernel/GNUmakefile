@@ -136,29 +136,28 @@ override LDFLAGS += \
     -Wl,-T,linker-scripts/x86_64.lds \
     -Wl,-m,elf_x86_64
 
-# Check the toolchain with the internal flags, which also makes Clang link
-# with LLD unless LDFLAGS picks another linker.
+# Check the toolchain, and add the flags that depend on it, for the goals that
+# build something.
 ifneq ($(BUILD_GOALS),)
+    # Check the toolchain with the internal flags, which also makes Clang link
+    # with LLD unless LDFLAGS picks another linker.
     include gmake-toolchain-helper/check.mk
-endif
 
-# Flags that depend on the toolchain. When nothing is to be built, the
-# helper is not included, and its macros expand to nothing.
-override CFLAGS += \
-    $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-fno-stack-clash-protection)
-override CFLAGS += \
-    $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-fcf-protection=none)
+    # Flags that depend on the toolchain.
+    override CFLAGS += \
+        $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-fno-stack-clash-protection)
+    override CFLAGS += \
+        $(call TCH_DRIVER_HAS_COMPILE_FLAG,CC,-fcf-protection=none)
 
-# Some compilers link static PIEs even when asked for -static, so pass
-# them -no-pie when linking if they support it, and tell the linker as
-# well, as the compiler does not always pass this on.
-override LDFLAGS += \
-    $(call TCH_DRIVER_HAS_LINK_FLAG,-no-pie)
-override LDFLAGS += \
-    $(call TCH_LINKER_HAS_FLAG,-no-pie)
+    # Some compilers link static PIEs even when asked for -static, so pass
+    # them -no-pie when linking if they support it, and tell the linker as
+    # well, as the compiler does not always pass this on.
+    override LDFLAGS += \
+        $(call TCH_DRIVER_HAS_LINK_FLAG,-no-pie)
+    override LDFLAGS += \
+        $(call TCH_LINKER_HAS_FLAG,-no-pie)
 
-# Check that the linker links correctly, now that the flags are final.
-ifneq ($(BUILD_GOALS),)
+    # Check that the linker links correctly, now that the flags are final.
     include gmake-toolchain-helper/link.mk
 endif
 
