@@ -16,9 +16,6 @@ override OUTPUT := kernel
 # Install prefix; /usr/local is a good, standard default pick.
 PREFIX := /usr/local
 
-# User controllable staging directory to install under. We set none by default.
-DESTDIR :=
-
 # User controllable toolchain and toolchain prefix.
 TOOLCHAIN :=
 TOOLCHAIN_PREFIX :=
