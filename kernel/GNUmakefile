@@ -43,7 +43,8 @@ CFLAGS := -g -O2 -pipe
 # User controllable C preprocessor flags. We set none by default.
 CPPFLAGS :=
 
-# User controllable nasm flags.
+# User controllable nasm command and flags.
+NASM := nasm
 NASMFLAGS := -g
 
 # User controllable linker flags. We set none by default.
@@ -58,7 +59,7 @@ override GOALS := $(if $(filter default,$(origin MAKECMDGOALS)),$(MAKECMDGOALS),
 override BUILD_GOALS := $(filter-out clean distclean uninstall,$(GOALS))
 
 # Ensure the dependencies have been obtained, and set up the toolchain
-# helper, which makes Clang target the architecture.
+# helper, which makes Clang target the architecture and link with LLD.
 ifneq ($(BUILD_GOALS),)
     ifeq ($(wildcard .deps-obtained),)
         $(error Please run the ./get-deps script first)
@@ -67,6 +68,10 @@ ifneq ($(BUILD_GOALS),)
     override TCH_TARGET_MACRO := __x86_64__
     override TCH_TARGET_FLAGS := -m64
     override TCH_CLANG_TARGET := x86_64-unknown-none-elf
+    # Have the toolchain helper check nasm too.
+    override TCH_TOOLS := NASM
+    override TCH_CLANG_LD := lld
+    override TCH_FORMAT := ELF
     # The oldest versions that the build and its dependencies work with.
     override TCH_MIN_GCC := 4.8
     override TCH_MIN_CLANG := 6
@@ -178,7 +183,7 @@ all: bin/$(OUTPUT)
 
 # Each kind of file depends on records of the variables it is built with,
 # named after them, which the toolchain helper remakes when they change.
-override TCH_RECORDS := $(addprefix obj/,CC CFLAGS CPPFLAGS LDFLAGS NASMFLAGS OBJ)
+override TCH_RECORDS := $(addprefix obj/,CC CFLAGS CPPFLAGS LDFLAGS NASM NASMFLAGS OBJ)
 ifneq ($(BUILD_GOALS),)
     include gmake-toolchain-helper/records.mk
 endif
@@ -203,9 +208,9 @@ obj/%.S.o: %.S GNUmakefile obj/CC obj/CFLAGS obj/CPPFLAGS
 	$(CC) $(CFLAGS) $(CPPFLAGS) -c $< -o $@
 
 # Compilation rules for *.asm (nasm) files.
-obj/%.asm.o: %.asm GNUmakefile obj/NASMFLAGS
+obj/%.asm.o: %.asm GNUmakefile obj/NASM obj/NASMFLAGS
 	mkdir -p "$(dir $@)"
-	nasm $(NASMFLAGS) -MD $(@:.o=.d) -MP $< -o $@
+	$(NASM) $(NASMFLAGS) -MD $(@:.o=.d) -MP $< -o $@
 
 # Remove object files and the final executable.
 .PHONY: clean
