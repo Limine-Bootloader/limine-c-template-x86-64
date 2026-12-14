@@ -154,7 +154,9 @@ ifneq ($(BUILD_GOALS),)
     override LDFLAGS += \
         $(call TCH_LINKER_HAS_FLAG,-no-pie)
 
-    # Check that the linker links correctly, now that the flags are final.
+    # Check that the linker links correctly, now that the flags are final,
+    # and follows linker scripts, as the build links with its own.
+    override TCH_LINKER_SCRIPT := 1
     include gmake-toolchain-helper/link.mk
 endif
 
