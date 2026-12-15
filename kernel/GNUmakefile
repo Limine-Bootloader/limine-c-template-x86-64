@@ -59,25 +59,13 @@ override GOALS := $(if $(filter default,$(origin MAKECMDGOALS)),$(MAKECMDGOALS),
 override BUILD_GOALS := $(filter-out clean distclean uninstall,$(GOALS))
 
 # Ensure the dependencies have been obtained, and set up the toolchain
-# helper, which makes Clang target the architecture and link with LLD.
+# helper, naming the toolchain that it checks, and LLD for Clang to link with.
 ifneq ($(BUILD_GOALS),)
     ifeq ($(wildcard .deps-obtained),)
         $(error Please run the ./get-deps script first)
     endif
-    override TCH_ARCH := x86_64
-    override TCH_TARGET_MACRO := __x86_64__
-    override TCH_TARGET_FLAGS := -m64
-    override TCH_CLANG_TARGET := x86_64-unknown-none-elf
-    # Have the toolchain helper check nasm too.
-    override TCH_TOOLS := NASM
-    override TCH_CLANG_LD := lld
-    override TCH_FORMAT := ELF
-    # The oldest versions that the build and its dependencies work with.
-    override TCH_MIN_GCC := 4.8
-    override TCH_MIN_CLANG := 6
-    override TCH_MIN_DRIVER_LD_LLD := 6
-    override TCH_CROSS_HINT := use TOOLCHAIN=llvm or a cross compiler for x86_64 with TOOLCHAIN_PREFIX
     include gmake-toolchain-helper/init.mk
+    $(call TCH_TOOLCHAIN,CC,CFLAGS,,LDFLAGS,use TOOLCHAIN=llvm or a cross compiler for x86_64 with TOOLCHAIN_PREFIX,,ELF,lld)
 endif
 
 # Internal C flags that should not be changed by the user.
@@ -141,9 +129,14 @@ override LDFLAGS += \
 # Check the toolchain, and add the flags that depend on it, for the goals that
 # build something.
 ifneq ($(BUILD_GOALS),)
-    # Check the toolchain with the internal flags, which also makes Clang link
-    # with LLD unless LDFLAGS picks another linker.
-    include gmake-toolchain-helper/check.mk
+    # Check the toolchain with the internal flags, which also makes Clang
+    # target the architecture and link with LLD unless LDFLAGS picks another
+    # linker, by the macro that compilers define for the architecture, with
+    # those of the flags that pick it.
+    $(call TCH_FLAGS,the kernel,x86_64,x86_64-unknown-none-elf,__x86_64__,-m64)
+    $(call TCH_LINKER)
+    # Have the toolchain helper check nasm too.
+    $(call TCH_TOOL,NASM,the kernel,)
 
     # Flags that depend on the toolchain.
     override CFLAGS += \
@@ -161,8 +154,7 @@ ifneq ($(BUILD_GOALS),)
 
     # Check that the linker links correctly, now that the flags are final,
     # and follows linker scripts, as the build links with its own.
-    override TCH_LINKER_SCRIPT := 1
-    include gmake-toolchain-helper/link.mk
+    $(call TCH_TEST_LINK,script)
 endif
 
 # Use "find" to glob all *.c, *.S, and *.asm files in the tree and obtain the
